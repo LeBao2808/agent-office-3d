@@ -28,9 +28,14 @@
           <button type="button" data-mode="live" role="tab" title="Xem session Claude Code thật">● Live</button>
           <button type="button" data-mode="demo" role="tab" title="Mô phỏng có kịch bản">Demo</button>
         </div>
+        <div class="mode-switch view-switch" role="tablist" aria-label="Góc nhìn">
+          <button type="button" data-view="3d" role="tab" title="Văn phòng 3D">3D</button>
+          <button type="button" data-view="2d" role="tab" title="Mặt bằng công ty 2D: agent đi tới phòng theo công việc">2D</button>
+        </div>
         <select id="session-select" class="session-select" title="Session đang theo dõi"></select>
         <span id="clock" class="clock">0.0s</span>
         <span id="status" class="status" data-state="idle">Sẵn sàng</span>
+        <button id="panels-btn" class="icon-btn" type="button" title="Ẩn/hiện bảng bên (xem văn phòng toàn màn hình)" aria-pressed="false">⛶</button>
         <button id="home-btn" class="icon-btn" type="button" title="Về góc nhìn tổng">⌂</button>
       </div>
     </header>

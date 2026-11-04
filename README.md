@@ -52,6 +52,28 @@ npx agent-office-3d uninstall
 
 Controls: drag to orbit, scroll to zoom, right-drag to pan. Click a robot or a roster entry to fly the camera to it, and ⌂ to return.
 
+## 2D company floor plan
+
+Switch **3D / 2D** in the top bar; the choice is remembered, or use `?view=2d`. The 2D view is a top-down office where people walk to the room each tool belongs to. Agents path-find around walls and furniture with A*.
+
+![2D office](docs/office-2d.png)
+
+| Room | Who goes there, and when |
+| --- | --- |
+| **Claude's office** | Sub-agents come here to pick up the brief when dispatched, carrying a document back. They come back to report when done. |
+| **Archive** (filing cabinets, shelves) | `Read`, `Grep`, `Glob` |
+| **Server room** (racks with blinking LEDs) | `Bash` / `PowerShell` |
+| **QA lab** (device benches, test rig) | Test commands: `npm test`, `vitest`, `pytest`, `playwright`… |
+| **Library · Web** | `WebFetch`, `WebSearch` |
+| **Meeting room** (whiteboard fills with notes) | `TodoWrite`, plan mode |
+| **Own desk** (monitor lights up, hands type) | `Write`, `Edit`, MCP tools, and everything else |
+| **Pantry / Lounge** | Idle agents take coffee and ping-pong breaks |
+| **Lobby** | When you submit a prompt, a visitor walks in and hands it to Claude |
+
+- Work usually happens faster than people can walk. Each agent queues the rooms its tools need (at most two pending) and visits them in order, so the story stays readable and the lag stays bounded.
+- Drag to pan, scroll or pinch to zoom, and click a person to follow them.
+- ⛶ hides the side panels for a full-screen view.
+
 ## How it works
 
 ```
@@ -99,6 +121,8 @@ claude --settings /tmp/hooks.json
 | `src/live/` | Hook events → office state (pure, unit-tested) |
 | `src/sim/` | Demo mode: scripted planner and engine |
 | `src/scene/` | Three.js office, robots, packets, bloom |
+| `src/office2d/` | 2D floor plan: `layout` (rooms, furniture, stations), `nav` (A* grid), `sim` (who walks where; pure), `draw` and `office2d` (canvas view) |
+| `src/view.ts`, `src/viewHost.ts` | The interface both views implement, and the host that switches between them while keeping state |
 | `src/ui/` | HUD: roster, log, timeline, code panel |
 | `tests/`, `e2e/` | Vitest and Playwright suites; `tests/fixtures/real-session.json` is a captured session |
 
@@ -113,6 +137,13 @@ Agent Office 3D hiển thị trực tiếp những gì Claude Code đang làm: m
 3. Giao việc cho Claude Code như bình thường. Văn phòng 3D sẽ cập nhật theo thời gian thực.
 
 Gỡ hooks bằng `npx agent-office-3d uninstall`. Chế độ **Demo** cho phép xem thử mô phỏng mà không cần Claude Code.
+
+Nút **2D** chuyển sang mặt bằng công ty nhìn từ trên xuống. Agent đi tới đúng phòng theo việc đang làm:
+- Kho tài liệu khi `Read`/`Grep`, phòng server khi `Bash`, phòng QA khi chạy test, thư viện khi lên web.
+- Phòng Claude khi nhận việc và báo cáo.
+- Pantry và lounge khi rảnh.
+
+Nút ⛶ ẩn các bảng bên để xem toàn màn hình.
 
 ## License
 

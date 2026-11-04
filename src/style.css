@@ -1039,3 +1039,80 @@ body[data-mode='live'] #skip-btn {
     padding: 5px 8px;
   }
 }
+
+/* ---------- 2D floor plan ---------- */
+.office2d {
+  position: absolute;
+  inset: 0;
+  display: block;
+  cursor: grab;
+  touch-action: none;
+}
+
+.office2d:active {
+  cursor: grabbing;
+}
+
+.label-layer-2d {
+  overflow: hidden;
+}
+
+.label2d {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform;
+}
+
+.label2d .agent-label {
+  transform: translate(-50%, -100%);
+  font-size: 11px;
+  gap: 4px;
+}
+
+.label2d .agent-label .name {
+  padding: 2px 8px;
+}
+
+.label2d .agent-label[data-visitor='true'] .name {
+  border-style: dashed;
+}
+
+.label2d .agent-label[data-walking='true'] .name::before {
+  content: '🚶';
+  font-size: 9px;
+  margin-right: 4px;
+}
+
+.label2d .agent-label .bubble {
+  max-width: 180px;
+  font-size: 10px;
+  padding: 4px 8px;
+}
+
+.view-switch button {
+  min-width: 34px;
+}
+
+@media (max-width: 860px) {
+  .view-switch button {
+    min-width: 0;
+  }
+}
+
+.label2d .agent-label.below {
+  flex-direction: column-reverse;
+  transform: translate(-50%, 0);
+}
+
+.label2d .agent-label.below .bubble::after {
+  top: -5px;
+  bottom: auto;
+  transform: translateX(-50%) rotate(225deg);
+}
+
+/* Hide the side panels to give the office the whole screen. */
+body[data-panels='hidden'] .panel,
+body[data-panels='hidden'] .timeline {
+  display: none;
+}

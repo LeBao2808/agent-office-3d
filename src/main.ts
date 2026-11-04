@@ -3,6 +3,10 @@ import { type AgentId, ALL_AGENTS, ORCHESTRATOR } from './sim/agents';
 import { Engine, type SimEvent } from './sim/engine';
 import { createPlan } from './sim/planner';
 import { OfficeScene } from './scene/office';
+import { Office2D } from './office2d/office2d';
+import type { AgentStatus } from './scene/avatar';
+import type { ViewKind } from './view';
+import { ViewHost } from './viewHost';
 import { Hud, type AppState } from './ui/hud';
 import type { HookEvent } from './live/events';
 import { truncate } from './live/events';
@@ -13,7 +17,19 @@ type Mode = 'live' | 'demo';
 
 const params = new URLSearchParams(location.search);
 const stage = document.getElementById('stage')!;
-const scene = new OfficeScene(stage);
+const VIEW_KEY = 'agent-office-view';
+function initialView(): ViewKind {
+  const p = params.get('view');
+  if (p === '2d' || p === '3d') return p;
+  try {
+    const saved = localStorage.getItem(VIEW_KEY);
+    if (saved === '2d' || saved === '3d') return saved;
+  } catch {
+    /* storage unavailable */
+  }
+  return '3d';
+}
+const scene = new ViewHost({ '3d': () => new OfficeScene(stage), '2d': () => new Office2D(stage) }, initialView());
 const hud = new Hud();
 const hub = new LiveHub();
 
@@ -52,11 +68,11 @@ function updateViewCenter(): void {
   const bottom = (timeline ?? visible('#prompt-bar') ?? visible('#live-bar'))?.top ?? innerHeight;
   const narrow = right - left < 300; // phone: right panel spans the width below the scene
   const bottomEdge = narrow ? (visible('.panel.right')?.top ?? bottom) : bottom;
-  scene.setViewCenter(narrow ? innerWidth / 2 : (left + right) / 2, (top + bottomEdge) / 2);
+  scene.setViewRect(narrow ? { left: 0, right: innerWidth, top, bottom: bottomEdge } : { left, right, top, bottom: bottomEdge });
 }
 addEventListener('resize', updateViewCenter);
 
-function setAgent(id: AgentId, status: Parameters<OfficeScene['setStatus']>[1], text?: string): void {
+function setAgent(id: AgentId, status: AgentStatus, text?: string): void {
   scene.setStatus(id, status, text);
   hud.setAgentStatus(id, status);
 }
@@ -83,6 +99,7 @@ function run(prompt: string): void {
   hud.start(engine);
   hud.showTab('log');
   hud.addLog({ t: 0, agent: 'claude', kind: 'user', text: plan.prompt });
+  scene.userPrompt();
   setState('running');
 }
 
@@ -119,7 +136,7 @@ function handle(e: SimEvent): void {
       hud.addLog({ t: e.t, agent: 'claude', kind: 'summary', text: e.text });
       break;
     case 'complete':
-      for (const id of scene.avatars.keys()) if (id !== 'claude') setAgent(id, 'idle', '');
+      for (const { id } of ALL_AGENTS) if (id !== 'claude') setAgent(id, 'idle', '');
       setState('done');
       break;
   }
@@ -130,7 +147,7 @@ function handle(e: SimEvent): void {
 let conn: 'connecting' | 'live' | 'offline' = 'connecting';
 let source: EventSource | null = null;
 
-function applyLive(actions: LiveAction[]): void {
+function applyLive(actions: LiveAction[], replay = false): void {
   for (const a of actions) {
     switch (a.kind) {
       case 'status':
@@ -145,6 +162,7 @@ function applyLive(actions: LiveAction[]): void {
         break;
       case 'log':
         hud.addLog(a.entry);
+        if (a.entry.kind === 'user' && !replay) scene.userPrompt();
         break;
       case 'file':
         hud.setLiveFile(a);
@@ -158,17 +176,18 @@ function renderSession(tracker: LiveTracker | null): void {
   resetOffice(tracker ? '' : 'Chưa có sự kiện nào. Giao việc cho Claude Code trong terminal để bắt đầu.');
   if (!tracker) {
     scene.setStatus('claude', 'idle', 'Đang chờ Claude Code…');
+    scene.settle();
     return;
   }
-  applyLive(tracker.history);
+  applyLive(tracker.history, true);
   // Sub-agents that already finished shouldn't keep waving forever after a reload.
   const busy: Set<AgentId> = tracker.activeDesks();
   for (const a of ALL_AGENTS) {
     if (a.id !== 'claude' && !busy.has(a.id)) {
-      const robot = scene.avatars.get(a.id);
-      if (robot?.status === 'done') setAgent(a.id, 'idle');
+      if (scene.statusOf(a.id) === 'done') setAgent(a.id, 'idle');
     }
   }
+  scene.settle();
 }
 
 function liveState(t: LiveTracker | null): AppState {
@@ -314,7 +333,48 @@ hud.onSpeed = (s) => {
   speed = s;
   if (engine) engine.speed = s;
 };
-hud.onSkip = () => engine?.finish().forEach(handle);
+hud.onSkip = () => {
+  engine?.finish().forEach(handle);
+  scene.settle();
+};
+
+// ---------------------------------------------------------------- 3D / 2D
+
+function setView(kind: ViewKind): void {
+  scene.switchTo(kind);
+  document.body.dataset.view = kind;
+  document.querySelectorAll<HTMLButtonElement>('.view-switch button').forEach((b) =>
+    b.setAttribute('aria-selected', String(b.dataset.view === kind)),
+  );
+  updateViewCenter();
+}
+
+document.querySelectorAll<HTMLButtonElement>('.view-switch button').forEach((b) =>
+  b.addEventListener('click', () => {
+    const kind = b.dataset.view as ViewKind;
+    setView(kind);
+    try {
+      localStorage.setItem(VIEW_KEY, kind);
+    } catch {
+      /* storage unavailable */
+    }
+    const url = new URL(location.href);
+    url.searchParams.set('view', kind);
+    history.replaceState(null, '', url);
+  }),
+);
+const panelsBtn = document.getElementById('panels-btn')!;
+panelsBtn.addEventListener('click', () => {
+  const hidden = document.body.dataset.panels !== 'hidden';
+  document.body.dataset.panels = hidden ? 'hidden' : 'shown';
+  panelsBtn.setAttribute('aria-pressed', String(hidden));
+  updateViewCenter();
+});
+
+document.body.dataset.view = scene.kind;
+document.querySelectorAll<HTMLButtonElement>('.view-switch button').forEach((b) =>
+  b.setAttribute('aria-selected', String(b.dataset.view === scene.kind)),
+);
 hud.onSelectAgent = (id) => {
   scene.focusAgent(id);
   hud.focusAgent(id);
@@ -388,6 +448,9 @@ declare global {
       readonly mode: Mode;
       readonly engine: Engine | null;
       readonly hub: LiveHub;
+      readonly view: ViewKind;
+      setView: (v: ViewKind) => void;
+      positions: () => ReturnType<Office2D['positions']> | null;
       run: (p: string) => void;
       setMode: (m: Mode) => void;
     };
@@ -404,6 +467,11 @@ window.__agentOffice = {
     return engine;
   },
   hub,
+  get view() {
+    return scene.kind;
+  },
+  setView,
+  positions: () => (scene.peek('2d') as Office2D | undefined)?.positions() ?? null,
   run,
   setMode,
 };

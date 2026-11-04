@@ -7,6 +7,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { type AgentDef, type AgentId, ORCHESTRATOR, SUB_AGENTS } from '../sim/agents';
 import type { Packet } from '../sim/engine';
+import type { OfficeView, ViewRect } from '../view';
 import { Avatar, type AgentStatus } from './avatar';
 
 const DESK_RADIUS = 6.2;
@@ -23,7 +24,7 @@ interface Link {
   curve: THREE.QuadraticBezierCurve3;
 }
 
-export class OfficeScene {
+export class OfficeScene implements OfficeView {
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
   readonly camera: THREE.PerspectiveCamera;
@@ -375,6 +376,24 @@ export class OfficeScene {
 
   setAutoRotate(on: boolean): void {
     this.controls.autoRotate = on && !this.focused;
+  }
+
+  setViewRect(r: ViewRect): void {
+    this.setViewCenter((r.left + r.right) / 2, (r.top + r.bottom) / 2);
+  }
+
+  userPrompt(): void {
+    /* the 3D office shows prompts through Claude's thinking animation */
+  }
+
+  settle(): void {
+    /* packets and beams are derived from state each frame */
+  }
+
+  setVisible(on: boolean): void {
+    this.renderer.domElement.style.display = on ? '' : 'none';
+    this.labels.domElement.style.display = on ? '' : 'none';
+    if (on) this.resize();
   }
 
   resetView(): void {
