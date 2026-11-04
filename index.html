@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Agent Office 3D</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='12' fill='%23d97757'/><circle cx='16' cy='16' r='5' fill='%2305070f'/></svg>" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body data-state="idle">
+    <div id="stage"></div>
+
+    <header class="topbar glass">
+      <div class="brand">
+        <span class="logo"></span>
+        <div>
+          <h1>Agent Office <em>3D</em></h1>
+          <p>Xem Claude phân công sub-agent làm việc theo thời gian thực</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <div class="mode-switch" role="tablist" aria-label="Chế độ">
+          <button type="button" data-mode="live" role="tab" title="Xem session Claude Code thật">● Live</button>
+          <button type="button" data-mode="demo" role="tab" title="Mô phỏng có kịch bản">Demo</button>
+        </div>
+        <select id="session-select" class="session-select" title="Session đang theo dõi"></select>
+        <span id="clock" class="clock">0.0s</span>
+        <span id="status" class="status" data-state="idle">Sẵn sàng</span>
+        <button id="home-btn" class="icon-btn" type="button" title="Về góc nhìn tổng">⌂</button>
+      </div>
+    </header>
+
+    <aside class="panel glass left">
+      <h2>Đội ngũ agent</h2>
+      <ul id="roster-list" class="roster"></ul>
+      <div id="stats" class="stats"></div>
+    </aside>
+
+    <aside class="panel glass right">
+      <div class="tabs">
+        <button class="tab active" data-tab="log" type="button">Nhật ký</button>
+        <button class="tab" data-tab="code" type="button">Code sinh ra</button>
+      </div>
+      <div id="log-pane" class="pane">
+        <ul id="log-list" class="log">
+          <li class="log-empty">Nhập một yêu cầu bên dưới để xem Claude lập kế hoạch và giao việc.</li>
+        </ul>
+      </div>
+      <div id="code-pane" class="pane" hidden>
+        <div id="file-tabs" class="file-tabs"></div>
+        <div id="code-view" class="code-view"><div class="code-empty">Chưa có code.</div></div>
+      </div>
+    </aside>
+
+    <section class="timeline glass">
+      <div class="tl-head">
+        <span>Timeline phân công</span>
+        <button id="skip-btn" class="ghost-btn" type="button">Tua đến cuối ⏭</button>
+      </div>
+      <div class="tl-body">
+        <div id="timeline-rows" class="tl-rows"></div>
+        <div id="playhead" class="playhead"></div>
+      </div>
+    </section>
+
+    <form id="prompt-bar" class="prompt-bar glass" autocomplete="off">
+      <div class="chips">
+        <button class="chip" type="button" data-prompt="Thêm trang giỏ hàng cho shop">🛒 Giỏ hàng</button>
+        <button class="chip" type="button" data-prompt="Sửa lỗi đăng nhập bị crash khi mật khẩu rỗng">🐞 Sửa lỗi login</button>
+        <button class="chip" type="button" data-prompt="Tạo client gọi Claude API có retry">🤖 Claude API</button>
+        <button class="chip" type="button" data-prompt="Refactor module thanh toán">♻️ Refactor</button>
+      </div>
+      <div class="prompt-row">
+        <span class="prompt-icon">❯</span>
+        <input id="prompt-input" type="text" placeholder="Giao việc cho Claude, ví dụ: Thêm chế độ dark mode cho dashboard" />
+        <select id="speed" title="Tốc độ mô phỏng">
+          <option value="0.5">0.5×</option>
+          <option value="1" selected>1×</option>
+          <option value="2">2×</option>
+          <option value="4">4×</option>
+        </select>
+        <button id="run-btn" class="run-btn" type="submit">Giao việc</button>
+      </div>
+    </form>
+
+    <section id="live-bar" class="live-bar glass" data-conn="connecting" aria-live="polite">
+      <div class="live-row">
+        <span class="live-dot"></span>
+        <div class="live-text">
+          <strong id="live-title">Đang kết nối bridge…</strong>
+          <span id="live-sub"></span>
+        </div>
+      </div>
+      <div id="live-help" class="live-help">
+        Chạy trong terminal: <code>npx agent-office-3d install</code> một lần, rồi <code>npx agent-office-3d</code>.
+        Sau đó giao việc cho Claude Code như bình thường, văn phòng sẽ cập nhật theo thời gian thực.
+      </div>
+    </section>
+
+    <div id="boot" class="boot">Đang dựng văn phòng 3D…</div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

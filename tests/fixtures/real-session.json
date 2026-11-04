@@ -1,0 +1,137 @@
+[
+ {
+  "session_id": "real-session-1",
+  "cwd": "/repo",
+  "hook_event_name": "UserPromptSubmit",
+  "permission_mode": "default",
+  "prompt": "Use the Explore subagent to find which file in src/live defines the LiveTracker class. Then reply with just the file path.",
+  "seq": 1,
+  "ts": 1793802328717
+ },
+ {
+  "session_id": "real-session-1",
+  "cwd": "/repo",
+  "hook_event_name": "PreToolUse",
+  "permission_mode": "default",
+  "tool_name": "Agent",
+  "tool_input": {
+   "description": "Find LiveTracker class file",
+   "prompt": "In the directory /repo, find which file in src/live defines the LiveTracker class. Search for \"class LiveTracker\" within src/live. Reply with only the file path, relative to the project root.",
+   "subagent_type": "Explore"
+  },
+  "tool_use_id": "toolu_01FboAGTzsuNd3LWa53rnqZh",
+  "seq": 2,
+  "ts": 1793802332516
+ },
+ {
+  "session_id": "real-session-1",
+  "cwd": "/repo",
+  "hook_event_name": "SubagentStart",
+  "agent_id": "ad93e669077ed2740",
+  "agent_type": "Explore",
+  "seq": 3,
+  "ts": 1793802332773
+ },
+ {
+  "session_id": "real-session-1",
+  "cwd": "/repo",
+  "hook_event_name": "PostToolUse",
+  "permission_mode": "default",
+  "tool_name": "Agent",
+  "tool_input": {
+   "description": "Find LiveTracker class file",
+   "prompt": "In the directory /repo, find which file in src/live defines the LiveTracker class. Search for \"class LiveTracker\" within src/live. Reply with only the file path, relative to the project root.",
+   "subagent_type": "Explore"
+  },
+  "tool_use_id": "toolu_01FboAGTzsuNd3LWa53rnqZh",
+  "duration_ms": 101,
+  "tool_response": {
+   "status": "async_launched",
+   "agentId": "ad93e669077ed2740"
+  },
+  "seq": 4,
+  "ts": 1793802332885
+ },
+ {
+  "session_id": "real-session-1",
+  "cwd": "/repo",
+  "hook_event_name": "Stop",
+  "permission_mode": "default",
+  "last_assistant_message": "The Explore agent is searching for the `LiveTracker` class in `src/live` now. I'll reply with the file path once it reports back.",
+  "seq": 5,
+  "ts": 1793802334365
+ },
+ {
+  "session_id": "real-session-1",
+  "cwd": "/repo",
+  "hook_event_name": "PreToolUse",
+  "permission_mode": "default",
+  "agent_id": "ad93e669077ed2740",
+  "agent_type": "Explore",
+  "tool_name": "Grep",
+  "tool_input": {
+   "pattern": "class LiveTracker",
+   "path": "/repo/src/live",
+   "output_mode": "files_with_matches"
+  },
+  "tool_use_id": "toolu_01Hp65EDVFydq4iudiG58WUo",
+  "seq": 6,
+  "ts": 1793802334678
+ },
+ {
+  "session_id": "real-session-1",
+  "cwd": "/repo",
+  "hook_event_name": "PostToolUse",
+  "permission_mode": "default",
+  "agent_id": "ad93e669077ed2740",
+  "agent_type": "Explore",
+  "tool_name": "Grep",
+  "tool_input": {
+   "pattern": "class LiveTracker",
+   "path": "/repo/src/live",
+   "output_mode": "files_with_matches"
+  },
+  "tool_use_id": "toolu_01Hp65EDVFydq4iudiG58WUo",
+  "duration_ms": 226,
+  "tool_response": {},
+  "seq": 7,
+  "ts": 1793802335118
+ },
+ {
+  "session_id": "real-session-1",
+  "cwd": "/repo",
+  "hook_event_name": "SubagentStop",
+  "permission_mode": "default",
+  "agent_id": "ad93e669077ed2740",
+  "agent_type": "Explore",
+  "last_assistant_message": "src/live/tracker.ts",
+  "seq": 8,
+  "ts": 1793802336153
+ },
+ {
+  "session_id": "real-session-1",
+  "cwd": "/repo",
+  "hook_event_name": "UserPromptSubmit",
+  "permission_mode": "default",
+  "prompt": "<task-notification>\n<task-id>ad93e669077ed2740</task-id>\n<tool-use-id>toolu_01FboAGTzsuNd3LWa53rnqZh</tool-use-id>\n<output-file>/tmp/claude/tasks/ad93e669077ed2740.output</output-file>\n<status>completed</status>\n<summary>Agent \"Find LiveTracker class file\" finished</summary>\n<note>A task-notification fires each time this agent stops with no live background children of its own. The user can send it another message and resume it, so the same task-id may notify more than once.</note>\n<result>src/live/tracker.ts</result>\n<usage><subagent_tokens>20205</subagent_tokens><tool_uses>1</tool_uses><duration_ms>3738</duration_ms></usage>\n</task-notification>",
+  "seq": 9,
+  "ts": 1793802336441
+ },
+ {
+  "session_id": "real-session-1",
+  "cwd": "/repo",
+  "hook_event_name": "Stop",
+  "permission_mode": "default",
+  "last_assistant_message": "src/live/tracker.ts",
+  "seq": 10,
+  "ts": 1793802337583
+ },
+ {
+  "session_id": "real-session-1",
+  "cwd": "/repo",
+  "hook_event_name": "SessionEnd",
+  "reason": "other",
+  "seq": 11,
+  "ts": 1793802338690
+ }
+]

@@ -1,0 +1,48 @@
+{
+  "name": "agent-office-3d",
+  "version": "1.0.0",
+  "description": "Watch Claude Code and its sub-agents work in a live 3D office, fed by Claude Code hooks.",
+  "type": "module",
+  "license": "MIT",
+  "keywords": [
+    "claude",
+    "claude-code",
+    "hooks",
+    "agents",
+    "visualization",
+    "threejs"
+  ],
+  "bin": {
+    "agent-office-3d": "bin/agent-office-3d.mjs"
+  },
+  "files": [
+    "bin",
+    "bridge",
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "dev": "vite",
+    "bridge": "node bridge/server.mjs",
+    "start": "node bin/agent-office-3d.mjs",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 4173 --strictPort",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "check": "npm run build && npm test && npm run test:e2e",
+    "prepublishOnly": "npm run check"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.48.2",
+    "@types/node": "22.9.0",
+    "@types/three": "0.169.0",
+    "three": "0.169.0",
+    "typescript": "5.6.3",
+    "vite": "5.4.10",
+    "vitest": "2.1.4"
+  }
+}
