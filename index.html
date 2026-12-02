@@ -32,6 +32,7 @@
           <button type="button" data-view="3d" role="tab" title="Văn phòng 3D">3D</button>
           <button type="button" data-view="2d" role="tab" title="Mặt bằng công ty 2D: agent đi tới phòng theo công việc">2D</button>
         </div>
+        <button id="sessions-btn" class="sessions-btn" type="button" aria-pressed="false" title="Mỗi phiên Claude Code là một nhân vật; giao việc từ phiên này sang phiên khác">🦖 Phiên</button>
         <select id="session-select" class="session-select" title="Session đang theo dõi"></select>
         <span id="clock" class="clock">0.0s</span>
         <span id="status" class="status" data-state="idle">Sẵn sàng</span>
@@ -105,6 +106,41 @@
         Chạy trong terminal: <code>npx agent-office-3d install</code> một lần, rồi <code>npx agent-office-3d</code>.
         Sau đó giao việc cho Claude Code như bình thường, văn phòng sẽ cập nhật theo thời gian thực.
       </div>
+    </section>
+
+    <section id="sessions-room" class="sessions-room" hidden aria-label="Các phiên Claude Code">
+      <div class="meadow">
+        <div class="meadow-sky" aria-hidden="true"><i class="cloud c1"></i><i class="cloud c2"></i><i class="cloud c3"></i><i class="sun"></i></div>
+        <div class="meadow-hills" aria-hidden="true"></div>
+        <div class="meadow-head">
+          <h2>Sân chơi các phiên</h2>
+          <p>Mỗi phiên Claude Code (VS Code, CLI, desktop) là một nhân vật. Bấm vào một nhân vật để giao việc cho nó.</p>
+        </div>
+        <div class="critters"></div>
+        <div class="meadow-empty">
+          <strong>Chưa có phiên nào.</strong>
+          Cài hooks (<code>npx agent-office-3d install</code>), mở lại các phiên Claude Code, rồi giao một việc bất kỳ: nhân vật sẽ xuất hiện ở đây.
+        </div>
+        <div class="fly-layer" aria-hidden="true"></div>
+      </div>
+      <aside class="mail-panel glass">
+        <h2>Trò chuyện giữa các phiên</h2>
+        <ul class="mail-list" aria-live="polite"></ul>
+        <form class="mail-form" autocomplete="off">
+          <div class="mail-route-row">
+            <label>Từ <select id="mail-from"></select></label>
+            <span class="arrow">→</span>
+            <label>Tới <select id="mail-to"></select></label>
+          </div>
+          <div class="mail-kinds" role="group" aria-label="Loại việc"></div>
+          <textarea id="mail-text" rows="3" placeholder="Nội dung, ví dụ: chạy npm test rồi báo lại kết quả"></textarea>
+          <label class="mail-reply-opt"><input id="mail-reply" type="checkbox" checked /> Gửi câu trả lời về lại người gửi</label>
+          <div class="mail-foot">
+            <span class="mail-hint"></span>
+            <button class="run-btn mail-send" type="submit">Gửi ✉️</button>
+          </div>
+        </form>
+      </aside>
     </section>
 
     <div id="boot" class="boot">Đang dựng văn phòng 3D…</div>

@@ -117,7 +117,8 @@ describe('install / uninstall', () => {
 
   it('can install direct http hooks instead', () => {
     const next = withOurHooks({}, 4317, { transport: 'http' });
-    expect(next.hooks.Stop).toEqual([{ hooks: [{ type: 'http', url: hookUrl(4317), timeout: 2 }] }]);
+    expect(next.hooks.Stop[0].hooks[0]).toEqual({ type: 'http', url: hookUrl(4317), timeout: 2 });
+    expect(next.hooks.Stop[0].hooks[1].asyncRewake).toBe(true);
   });
 
   it('is idempotent and fully reversible, whichever transport was used', () => {

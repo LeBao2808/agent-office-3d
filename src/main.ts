@@ -12,8 +12,13 @@ import type { HookEvent } from './live/events';
 import { truncate } from './live/events';
 import { LiveHub } from './live/hub';
 import type { LiveAction, LiveTracker } from './live/tracker';
+import { arrange, type Mail, MailBox, sessionView, USER } from './sessions/model';
+import { SessionsRoom } from './sessions/room';
+import { DemoSessions } from './sessions/demo';
+import { speciesOf } from './sessions/species';
 
 type Mode = 'live' | 'demo';
+type Screen = 'office' | 'sessions';
 
 const params = new URLSearchParams(location.search);
 const stage = document.getElementById('stage')!;
@@ -32,6 +37,11 @@ function initialView(): ViewKind {
 const scene = new ViewHost({ '3d': () => new OfficeScene(stage), '2d': () => new Office2D(stage) }, initialView());
 const hud = new Hud();
 const hub = new LiveHub();
+const room = new SessionsRoom(document.getElementById('sessions-room')!);
+const mailBox = new MailBox();
+let demoSessions: DemoSessions | null = null;
+const SCREEN_KEY = 'agent-office-screen';
+let screen: Screen = 'office';
 
 let mode: Mode = 'demo';
 let engine: Engine | null = null;
@@ -205,7 +215,7 @@ function refreshSessionPicker(): void {
   const auto = new Option(`Tự theo dõi${hub.follow && hub.current() ? ` · ${hub.current()!.project}` : ''}`, '');
   sessionSelect.add(auto);
   for (const t of list) {
-    const label = `${t.ended ? '○' : '●'} ${t.project} · ${truncate(t.lastPrompt || t.sessionId.slice(0, 8), 28)}`;
+    const label = `${t.ended ? '○' : '●'} ${speciesOf(t.character, t.sessionId).emoji} ${t.project} · ${truncate(t.lastPrompt || t.sessionId.slice(0, 8), 28)}`;
     sessionSelect.add(new Option(label, t.sessionId));
   }
   sessionSelect.value = hub.follow ? '' : (hub.selected ?? '');
@@ -263,6 +273,19 @@ function connectLive(): void {
     refreshSessionPicker();
     refreshLiveBar();
   });
+  source.addEventListener('mail', (msg) => {
+    mailBox.reset(JSON.parse((msg as MessageEvent).data) as { messages: Mail[]; listening: string[] });
+    refreshRoom();
+  });
+  source.addEventListener('message', (msg) => {
+    const m = JSON.parse((msg as MessageEvent).data) as Mail;
+    const prev = mailBox.upsert(m);
+    if (mode === 'live') animateMail(m, prev);
+  });
+  source.addEventListener('listening', (msg) => {
+    mailBox.listening = new Set(JSON.parse((msg as MessageEvent).data) as string[]);
+    refreshRoom();
+  });
   source.addEventListener('hook', (msg) => {
     const res = hub.ingest(JSON.parse((msg as MessageEvent).data) as HookEvent);
     if (!res) return;
@@ -272,6 +295,7 @@ function connectLive(): void {
     }
     refreshSessionPicker();
     refreshLiveBar();
+    refreshRoom();
   });
 }
 
@@ -280,6 +304,82 @@ sessionSelect.addEventListener('change', () => {
   renderSession(hub.current());
   refreshSessionPicker();
   refreshLiveBar();
+});
+
+// ---------------------------------------------------------------- Sessions screen
+
+let lastRoomRefresh = 0;
+
+/** Redraw the critters and the mail thread (live sessions, or made-up ones in Demo mode). */
+function refreshRoom(): void {
+  if (screen !== 'sessions') return;
+  lastRoomRefresh = performance.now();
+  if (mode === 'live') {
+    const views = hub.list().map((t) => sessionView(t, mailBox.listening.has(t.sessionId)));
+    room.update(arrange(views), mailBox.list());
+  } else {
+    const demo = ensureDemoSessions();
+    room.update(demo.views(), demo.messages());
+  }
+}
+
+function ensureDemoSessions(): DemoSessions {
+  if (!demoSessions) {
+    demoSessions = new DemoSessions();
+    demoSessions.onChange = (m, prev) => {
+      if (mode === 'demo') animateMail(m, prev);
+    };
+  }
+  return demoSessions;
+}
+
+/** An envelope flies when a message is sent; a speech bubble flies back with the answer. */
+function animateMail(m: Mail, prev: Mail | undefined): void {
+  refreshRoom();
+  if (!prev) room.fly(m.from, m.to, m.kind === 'reply' ? 'reply' : 'mail');
+  else if (prev.status !== 'replied' && m.status === 'replied' && m.from === USER) room.fly(m.to, USER, 'reply');
+}
+
+room.onSend = async (req) => {
+  if (mode === 'demo') {
+    ensureDemoSessions().send(req);
+    return null;
+  }
+  try {
+    const res = await fetch('/api/messages', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(req),
+    });
+    if (res.ok) return null;
+    const body = (await res.json().catch(() => ({}))) as { error?: string };
+    return body.error ?? `Bridge trả về ${res.status}`;
+  } catch {
+    return 'Không kết nối được bridge (npx agent-office-3d).';
+  }
+};
+
+const sessionsBtn = document.getElementById('sessions-btn')!;
+function setScreen(next: Screen): void {
+  screen = next;
+  document.body.dataset.screen = next;
+  (document.getElementById('sessions-room') as HTMLElement).hidden = next !== 'sessions';
+  sessionsBtn.setAttribute('aria-pressed', String(next === 'sessions'));
+  sessionsBtn.textContent = next === 'sessions' ? '🏢 Văn phòng' : '🦖 Phiên';
+  if (next === 'sessions') refreshRoom();
+  else updateViewCenter();
+}
+sessionsBtn.addEventListener('click', () => {
+  const next: Screen = screen === 'sessions' ? 'office' : 'sessions';
+  setScreen(next);
+  try {
+    localStorage.setItem(SCREEN_KEY, next);
+  } catch {
+    /* storage unavailable */
+  }
+  const url = new URL(location.href);
+  url.searchParams.set('screen', next);
+  history.replaceState(null, '', url);
 });
 
 // ---------------------------------------------------------------- Mode switching
@@ -302,6 +402,7 @@ function setMode(next: Mode): void {
     setState('idle');
   }
   updateViewCenter();
+  refreshRoom();
 }
 
 document.querySelectorAll<HTMLButtonElement>('.mode-switch button').forEach((b) =>
@@ -436,7 +537,9 @@ function frame(now: number): void {
     }
     setState(liveState(t));
   }
-  scene.render((now - start) / 1000, dt);
+  if (screen === 'sessions') {
+    if (now - lastRoomRefresh > 1000) refreshRoom();
+  } else scene.render((now - start) / 1000, dt);
   requestAnimationFrame(frame);
 }
 
@@ -453,6 +556,9 @@ declare global {
       positions: () => ReturnType<Office2D['positions']> | null;
       run: (p: string) => void;
       setMode: (m: Mode) => void;
+      readonly screen: Screen;
+      setScreen: (s: Screen) => void;
+      mail: MailBox;
     };
   }
 }
@@ -474,12 +580,28 @@ window.__agentOffice = {
   positions: () => (scene.peek('2d') as Office2D | undefined)?.positions() ?? null,
   run,
   setMode,
+  get screen() {
+    return screen;
+  },
+  setScreen,
+  mail: mailBox,
 };
+
+function initialScreen(): Screen {
+  const p = params.get('screen');
+  if (p === 'sessions' || p === 'office') return p;
+  try {
+    return localStorage.getItem(SCREEN_KEY) === 'sessions' ? 'sessions' : 'office';
+  } catch {
+    return 'office';
+  }
+}
 
 async function boot(): Promise<void> {
   const autoPrompt = params.get('prompt');
   const wanted = params.get('mode');
   setMode('demo');
+  setScreen(initialScreen());
   requestAnimationFrame(frame);
   document.getElementById('boot')?.remove();
   updateViewCenter();

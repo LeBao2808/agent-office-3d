@@ -22,9 +22,13 @@ const HOOK_EVENTS = [
   'SessionEnd',
 ];
 const TOOL_EVENTS = new Set(['PreToolUse', 'PostToolUse', 'PostToolUseFailure']);
+/** Where the inbox watcher starts: when a session opens and whenever it finishes a turn. */
+const INBOX_EVENTS = ['SessionStart', 'Stop'];
+/** Seconds Claude Code lets a watcher live (it exits sooner on its own). */
+const INBOX_TIMEOUT = 24 * 60 * 60;
 
 function parseArgs(argv) {
-  const opts = { cmd: 'start', port: DEFAULT_PORT, scope: 'user', open: true, transport: 'command' };
+  const opts = { cmd: 'start', port: DEFAULT_PORT, scope: 'user', open: true, transport: 'command', messaging: true };
   const rest = [...argv];
   if (rest[0] && !rest[0].startsWith('-')) opts.cmd = rest.shift();
   for (let i = 0; i < rest.length; i++) {
@@ -35,6 +39,7 @@ function parseArgs(argv) {
     else if (a === '--user') opts.scope = 'user';
     else if (a === '--no-open') opts.open = false;
     else if (a === '--http') opts.transport = 'http';
+    else if (a === '--no-messages') opts.messaging = false;
     else if (a === '--help' || a === '-h') opts.cmd = 'help';
     else throw new Error(`Unknown option: ${a}`);
   }
@@ -50,9 +55,18 @@ export function hookUrl(port) {
   return `http://127.0.0.1:${port}/hook?${MARK}`;
 }
 
-/** Where install copies the forwarder, so it survives npx cache cleanups. */
+/** Where install copies the hook scripts, so they survive npx cache cleanups. */
+export function installDir() {
+  return join(homedir(), '.claude', 'agent-office-3d');
+}
 export function forwarderPath() {
-  return join(homedir(), '.claude', 'agent-office-3d', 'forward.mjs');
+  return join(installDir(), 'forward.mjs');
+}
+export function inboxPath() {
+  return join(installDir(), 'inbox.mjs');
+}
+export function sendPath() {
+  return join(installDir(), 'send.mjs');
 }
 
 const isOurs = (h) =>
@@ -86,11 +100,25 @@ export function withoutOurHooks(settings) {
   return next;
 }
 
-export function withOurHooks(settings, port, { transport = 'command', forwarder = forwarderPath() } = {}) {
+/**
+ * The inbox watcher: an `asyncRewake` hook that runs in the background and wakes the session
+ * (exit 2, text on stderr) when someone sends it a message from Agent Office.
+ */
+function inboxHandler(port, inbox) {
+  return { type: 'command', command: 'node', args: [inbox, hookUrl(port)], asyncRewake: true, timeout: INBOX_TIMEOUT };
+}
+
+export function withOurHooks(
+  settings,
+  port,
+  { transport = 'command', forwarder = forwarderPath(), inbox = inboxPath(), messaging = true } = {},
+) {
   const next = withoutOurHooks(settings);
   next.hooks ??= {};
   for (const event of HOOK_EVENTS) {
-    const group = { hooks: [handler(port, transport, forwarder)] };
+    const hooks = [handler(port, transport, forwarder)];
+    if (messaging && INBOX_EVENTS.includes(event)) hooks.push(inboxHandler(port, inbox));
+    const group = { hooks };
     if (TOOL_EVENTS.has(event)) group.matcher = '*';
     next.hooks[event] = [...(next.hooks[event] ?? []), group];
   }
@@ -117,13 +145,14 @@ async function writeSettings(file, settings) {
 async function install(opts) {
   const file = settingsPath(opts.scope);
   const settings = await readSettings(file); // validate before touching anything
-  if (opts.transport === 'command') {
-    await mkdir(dirname(forwarderPath()), { recursive: true });
-    await copyFile(fileURLToPath(new URL('../bridge/forward.mjs', import.meta.url)), forwarderPath());
+  await mkdir(installDir(), { recursive: true });
+  for (const [name, dest] of [['forward.mjs', forwarderPath()], ['inbox.mjs', inboxPath()], ['send.mjs', sendPath()]]) {
+    await copyFile(fileURLToPath(new URL(`../bridge/${name}`, import.meta.url)), dest);
   }
-  await writeSettings(file, withOurHooks(settings, opts.port, { transport: opts.transport }));
+  await writeSettings(file, withOurHooks(settings, opts.port, { transport: opts.transport, messaging: opts.messaging }));
   console.log(`✓ Hooks installed in ${file}${existsSync(`${file}.bak`) ? ` (backup: ${file}.bak)` : ''}`);
   console.log(`  Claude Code will report to ${hookUrl(opts.port)} (${opts.transport} hooks)`);
+  if (opts.messaging) console.log('  Sessions can receive messages from the viewer (Sessions screen). Disable with --no-messages.');
   console.log('  Restart running Claude Code sessions to pick this up.');
   console.log('  Now run: npx agent-office-3d');
 }
@@ -147,7 +176,8 @@ async function start(opts) {
     throw new Error('Web app not built. Run `npm run build` first (published packages ship it prebuilt).');
   }
   try {
-    await startBridge({ port: opts.port, staticDir, log: (m) => console.log(`  ${new Date().toLocaleTimeString()}  ${m}`) });
+    const sendScript = existsSync(sendPath()) ? sendPath() : fileURLToPath(new URL('../bridge/send.mjs', import.meta.url));
+    await startBridge({ port: opts.port, staticDir, sendScript, log: (m) => console.log(`  ${new Date().toLocaleTimeString()}  ${m}`) });
   } catch (e) {
     if (e.code === 'EADDRINUSE') throw new Error(`Port ${opts.port} is busy. Is Agent Office already running? Try --port.`);
     throw e;
@@ -172,6 +202,7 @@ Options
   --project      Use ./.claude/settings.local.json instead of the user settings
   --port <n>     Port for the viewer and the hooks (default ${DEFAULT_PORT})
   --no-open      Don't open a browser
+  --no-messages  Install without the inbox hook (sessions can't receive messages)
   --http         Install direct http hooks (no forwarder process; Claude Code shows a
                  hook error notice whenever the viewer isn't running)
 `;

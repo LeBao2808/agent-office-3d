@@ -21,6 +21,8 @@ export interface HookEvent {
   notification_type?: string;
   source?: string;
   reason?: string;
+  /** Chibi character the bridge assigned to this session (Sessions screen). */
+  character?: string;
 }
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');

@@ -71,6 +71,10 @@ export class LiveTracker {
   toolCalls = 0;
   ended = false;
   claudeStatus: AgentStatus = 'idle';
+  /** The orchestrator's latest speech bubble (tool call, answer…). */
+  claudeText = '';
+  /** Character assigned by the bridge, if it sent one. */
+  character: string | undefined;
   /** Every action emitted so far, so a viewer can rebuild the office when it switches sessions. */
   readonly history: LiveAction[] = [];
   private readonly packetLog: { agent: DeskId; direction: 'out' | 'back'; ts: number }[] = [];
@@ -102,6 +106,7 @@ export class LiveTracker {
     if (!this.startTs) this.startTs = ev.ts;
     this.lastTs = Math.max(this.lastTs, ev.ts);
     if (ev.cwd && !this.cwd) this.cwd = ev.cwd;
+    if (ev.character) this.character = ev.character;
     this.prunePackets(ev.ts);
     const actions = ev.agent_id ? this.applySubagent(ev) : this.applyMain(ev);
     this.history.push(...actions);
@@ -119,6 +124,7 @@ export class LiveTracker {
 
   private claude(status: AgentStatus, text?: string): LiveAction {
     this.claudeStatus = status;
+    if (text !== undefined && (text || status !== 'thinking')) this.claudeText = text;
     return { kind: 'status', agent: 'claude', status, text };
   }
 
